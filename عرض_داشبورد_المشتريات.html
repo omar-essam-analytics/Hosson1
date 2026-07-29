@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>من بيانات Odoo إلى قرارات ذكية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0E2440;
+    --navy-deep:#081729;
+    --line-blue:#4C7EA8;
+    --line-blue-soft:#7FA3C4;
+    --brass:#C7A452;
+    --brass-bright:#DBBE72;
+    --paper:#F4F6F9;
+    --paper-white:#FFFFFF;
+    --ink:#10192B;
+    --ink-soft:#4A5670;
+    --grid-line: rgba(76,126,168,0.16);
+    --grid-line-dark: rgba(124,163,196,0.14);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.7;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--brass); color:var(--navy-deep);}
+
+  h1,h2,h3{font-family:'Noto Kufi Arabic', sans-serif;}
+
+  .mono{font-family:'IBM Plex Mono', monospace; letter-spacing:0.04em;}
+
+  a{color:inherit;}
+
+  :focus-visible{
+    outline:2px solid var(--brass);
+    outline-offset:3px;
+  }
+
+  .container{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+
+  /* ---------- Blueprint grid background ---------- */
+  .grid-bg{
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(var(--grid-line-dark) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-dark) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none;
+  }
+  .grid-bg.light{
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  }
+
+  /* ---------- Corner registration marks ---------- */
+  .reg-mark{
+    position:absolute; width:22px; height:22px; pointer-events:none;
+  }
+  .reg-mark::before, .reg-mark::after{
+    content:""; position:absolute; background:var(--brass);
+  }
+  .reg-mark::before{ width:100%; height:2px; top:50%; transform:translateY(-50%); }
+  .reg-mark::after{ height:100%; width:2px; left:50%; transform:translateX(-50%); }
+  .reg-mark.tl{ top:24px; right:24px; }
+  .reg-mark.tr{ top:24px; left:24px; }
+  .reg-mark.bl{ bottom:24px; right:24px; }
+  .reg-mark.br{ bottom:24px; left:24px; }
+
+  /* ---------- Reveal on scroll ---------- */
+  .reveal{
+    opacity:0; transform:translateY(24px);
+    transition:opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{ opacity:1; transform:none; transition:none; }
+    html{ scroll-behavior:auto; }
+  }
+
+  /* ================= NAV ================= */
+  .topbar{
+    position:fixed; top:0; right:0; left:0; z-index:100;
+    background:rgba(14,36,64,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(124,163,196,0.25);
+  }
+  .topbar-inner{
+    max-width:1180px; margin:0 auto; padding:16px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{
+    color:var(--paper-white); font-size:15px; font-weight:700;
+    display:flex; align-items:center; gap:10px;
+  }
+  .brand-mark{
+    width:10px; height:10px; border:1.5px solid var(--brass); transform:rotate(45deg);
+  }
+  .topbar nav{ display:flex; gap:28px; }
+  .topbar nav a{
+    color:var(--line-blue-soft); text-decoration:none; font-size:13px;
+    font-family:'IBM Plex Mono', monospace; letter-spacing:0.03em;
+  }
+  .topbar nav a:hover{ color:var(--brass-bright); }
+  @media (max-width:760px){ .topbar nav{ display:none; } }
+
+  /* ================= HERO ================= */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    background:var(--navy-deep);
+    color:var(--paper-white);
+    display:flex; align-items:center;
+    overflow:hidden;
+    padding-top:80px;
+  }
+  .hero .container{ position:relative; z-index:2; }
+  .hero-eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px;
+    color:var(--brass-bright); letter-spacing:0.08em;
+    border:1px solid rgba(199,164,82,0.4);
+    padding:6px 14px; margin-bottom:28px;
+  }
+  .hero-eyebrow::before{ content:""; width:6px; height:6px; background:var(--brass); border-radius:50%; }
+
+  .hero h1{
+    font-size:clamp(38px, 5.5vw, 68px);
+    font-weight:800;
+    line-height:1.22;
+    max-width:900px;
+    margin-bottom:26px;
+  }
+  .hero h1 .accent{ color:var(--brass-bright); }
+
+  .hero p{
+    font-size:clamp(16px,1.6vw,19px);
+    color:var(--line-blue-soft);
+    max-width:640px;
+    margin-bottom:44px;
+    font-weight:300;
+  }
+
+  .dim-line{
+    display:flex; align-items:center; gap:14px;
+    color:var(--line-blue-soft);
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+  }
+  .dim-line .stem{
+    width:64px; height:1px; background:var(--line-blue-soft); position:relative;
+  }
+  .dim-line .stem::before, .dim-line .stem::after{
+    content:""; position:absolute; top:-3px; width:1px; height:7px; background:var(--line-blue-soft);
+  }
+  .dim-line .stem::before{ right:0; } .dim-line .stem::after{ left:0; }
+
+  .hero-scroll{
+    position:absolute; bottom:36px; right:50%; transform:translateX(50%);
+    color:var(--line-blue-soft); font-family:'IBM Plex Mono', monospace; font-size:12px;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    animation:float 2.4s ease-in-out infinite;
+  }
+  @keyframes float{ 0%,100%{transform:translate(50%,0)} 50%{transform:translate(50%,8px)} }
+  @media (prefers-reduced-motion: reduce){ .hero-scroll{ animation:none; } }
+
+  /* ================= SECTION HEADERS ================= */
+  .sec-head{ margin-bottom:56px; max-width:680px; }
+  .sec-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+    color:var(--brass); letter-spacing:0.08em; margin-bottom:14px;
+    display:block;
+  }
+  .sec-head h2{
+    font-size:clamp(26px,3vw,38px); font-weight:800; color:var(--navy); margin-bottom:14px;
+  }
+  .sec-head p{ color:var(--ink-soft); font-size:16px; }
+  .light-on-dark .sec-head h2{ color:var(--paper-white); }
+  .light-on-dark .sec-head p{ color:var(--line-blue-soft); }
+
+  section{ position:relative; padding:110px 0; }
+
+  /* ================= REVISIONS (before/after) ================= */
+  .rev-wrap{
+    display:grid; grid-template-columns:1fr 1fr; gap:28px;
+  }
+  @media (max-width:820px){ .rev-wrap{ grid-template-columns:1fr; } }
+
+  .rev-card{
+    position:relative;
+    background:var(--paper-white);
+    border:1px solid rgba(14,36,64,0.12);
+    padding:38px 34px 34px;
+  }
+  .rev-card.approved{ border-color:rgba(199,164,82,0.5); }
+
+  .rev-stamp{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px;
+    padding:6px 14px; border:1.5px solid var(--ink-soft); color:var(--ink-soft);
+    margin-bottom:22px; transform:rotate(-2deg);
+  }
+  .rev-card.approved .rev-stamp{
+    border-color:var(--brass); color:var(--brass); font-weight:600;
+  }
+
+  .rev-card h3{ font-size:22px; margin-bottom:22px; color:var(--navy); }
+
+  .rev-list{ list-style:none; }
+  .rev-list li{
+    position:relative; padding-right:24px; margin-bottom:16px;
+    color:var(--ink-soft); font-size:14.5px;
+  }
+  .rev-list li::before{
+    content:""; position:absolute; right:0; top:8px; width:8px; height:8px;
+    border:1.5px solid var(--ink-soft);
+  }
+  .rev-card.approved .rev-list li::before{ border-color:var(--brass); background:var(--brass); }
+
+  /* ================= SCHEMATIC (flow) ================= */
+  .schematic{
+    background:var(--navy-deep); color:var(--paper-white);
+  }
+  .flow-wrap{
+    display:flex; align-items:stretch; justify-content:center; gap:0;
+    margin-top:20px;
+  }
+  @media (max-width:820px){ .flow-wrap{ flex-direction:column; gap:36px; } }
+
+  .flow-node{
+    flex:1; max-width:280px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(124,163,196,0.35);
+    padding:32px 26px;
+    text-align:center;
+  }
+  .flow-node .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--brass-bright);
+    letter-spacing:0.08em; margin-bottom:18px; display:block;
+  }
+  .node-icon{ margin:0 auto 20px; width:56px; height:56px; }
+  .flow-node h4{ font-family:'Noto Kufi Arabic'; font-size:17px; margin-bottom:12px; }
+  .flow-node p{ font-size:13px; color:var(--line-blue-soft); }
+
+  .flow-connector{
+    flex:0 0 70px; display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .flow-connector svg{ width:100%; }
+  @media (max-width:820px){
+    .flow-connector{ flex:0 0 40px; transform:rotate(90deg); width:70px; margin:0 auto; }
+  }
+
+  .flow-note{
+    text-align:center; margin-top:44px; color:var(--line-blue-soft);
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+  }
+
+  /* ================= SHEETS (3 dashboard pages) ================= */
+  .sheets{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  @media (max-width:960px){ .sheets{ grid-template-columns:1fr; } }
+
+  .sheet-card{
+    background:var(--paper-white); border:1px solid rgba(14,36,64,0.12);
+    position:relative; padding-bottom:6px;
+  }
+  .sheet-head{
+    background:var(--navy); color:var(--paper-white);
+    padding:22px 24px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .sheet-head .sheet-no{ font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--brass-bright); }
+  .sheet-head h3{ font-size:18px; margin-top:10px; line-height:1.4; }
+
+  .sheet-body{ padding:24px; }
+  .sheet-body .item{ margin-bottom:20px; }
+  .sheet-body .item:last-child{ margin-bottom:0; }
+  .sheet-body .item h5{
+    font-size:14.5px; font-weight:700; color:var(--navy); margin-bottom:6px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .sheet-body .item h5::before{
+    content:""; width:5px; height:5px; background:var(--brass); flex-shrink:0;
+  }
+  .sheet-body .item p{ font-size:13px; color:var(--ink-soft); padding-right:13px; }
+
+  /* ================= GENERAL NOTES ================= */
+  .notes-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px 40px; }
+  @media (max-width:760px){ .notes-grid{ grid-template-columns:1fr; } }
+  .note-item{
+    display:flex; gap:16px; padding:22px 0;
+    border-top:1px solid rgba(14,36,64,0.14);
+  }
+  .note-num{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--brass);
+    flex-shrink:0; padding-top:2px;
+  }
+  .note-item h4{ font-size:16px; color:var(--navy); margin-bottom:6px; }
+  .note-item p{ font-size:13.5px; color:var(--ink-soft); }
+
+  /* ================= REVISION SCHEDULE TABLE ================= */
+  .rev-table{
+    width:100%; border-collapse:collapse;
+    background:var(--paper-white);
+  }
+  .rev-table th, .rev-table td{
+    border:1px solid rgba(14,36,64,0.15);
+    padding:16px 20px; text-align:right; font-size:14px;
+  }
+  .rev-table th{
+    background:var(--navy); color:var(--paper-white);
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.05em;
+    font-weight:500;
+  }
+  .rev-table td.desc{ color:var(--ink-soft); }
+  .rev-table td.code{ font-family:'IBM Plex Mono', monospace; color:var(--brass); font-size:13px; white-space:nowrap; }
+  .rev-table tr:nth-child(even) td{ background:var(--paper); }
+
+  @media (max-width:700px){
+    .rev-table, .rev-table thead, .rev-table tbody, .rev-table th, .rev-table td, .rev-table tr{ display:block; }
+    .rev-table thead{ display:none; }
+    .rev-table tr{ margin-bottom:16px; border:1px solid rgba(14,36,64,0.15); }
+    .rev-table td{ border:none; border-bottom:1px solid rgba(14,36,64,0.08); }
+    .rev-table td.code::before{ content:"البند: "; color:var(--ink-soft); font-family:'IBM Plex Sans Arabic'; }
+  }
+
+  /* ================= TITLE BLOCK / FOOTER ================= */
+  .titleblock-section{
+    background:var(--navy-deep); color:var(--paper-white); position:relative;
+    padding:100px 0 0;
+  }
+  .tb-closing{ text-align:center; margin-bottom:80px; }
+  .tb-closing h2{
+    font-size:clamp(32px,4vw,50px); margin-bottom:18px;
+  }
+  .tb-closing p{ color:var(--line-blue-soft); font-size:16px; }
+
+  .titleblock{
+    border-top:1px solid rgba(124,163,196,0.3);
+    display:grid; grid-template-columns:repeat(4,1fr);
+  }
+  .tb-cell{
+    border-left:1px solid rgba(124,163,196,0.25);
+    padding:20px 24px;
+  }
+  .tb-cell:last-child{ border-left:none; }
+  .tb-cell .label{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--line-blue-soft);
+    letter-spacing:0.06em; margin-bottom:8px; display:block;
+  }
+  .tb-cell .value{ font-size:14px; color:var(--paper-white); font-family:'IBM Plex Mono', monospace; }
+  @media (max-width:760px){
+    .titleblock{ grid-template-columns:1fr 1fr; }
+    .tb-cell:nth-child(2){ border-left:none; }
+  }
+
+  .icon-stroke{ fill:none; stroke:var(--brass-bright); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark"></span> PROCUREMENT / لوحة المشتريات</div>
+    <nav>
+      <a href="#revisions">قبل / بعد</a>
+      <a href="#schematic">آلية الربط</a>
+      <a href="#sheets">اللوحات</a>
+      <a href="#notes">القيمة</a>
+      <a href="#schedule">الخطوات القادمة</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="grid-bg"></div>
+  <span class="reg-mark tl"></span>
+  <span class="reg-mark tr"></span>
+  <span class="reg-mark bl"></span>
+  <span class="reg-mark br"></span>
+  <div class="container">
+    <div class="hero-eyebrow">تقرير تعريفي — DOC / PBI-ODOO-01</div>
+    <h1 class="reveal">من بيانات <span class="accent">Odoo</span><br>إلى قرارات ذكية</h1>
+    <p class="reveal">لوحة تحكم متكاملة على Power BI، متصلة مباشرة بنظام Odoo، لمتابعة أوامر الشراء والموردين والمنتجات في مكان واحد — بدون أي تصدير يدوي.</p>
+    <div class="dim-line reveal">
+      <span>ابدأ الجولة</span>
+      <span class="stem"></span>
+      <span>SCROLL</span>
+    </div>
+  </div>
+  <div class="hero-scroll">↓</div>
+</section>
+
+<!-- ================= REVISIONS ================= -->
+<section id="revisions">
+  <div class="grid-bg light"></div>
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">// REVISION HISTORY</span>
+      <h2>من نظام موزّع، إلى نسخة معتمدة</h2>
+      <p>نفس الفكرة اللي بتتبع بيها أي مستند فني: نسخة أولى فيها ملاحظات، ونسخة معتمدة بعد التطوير.</p>
+    </div>
+    <div class="rev-wrap">
+      <div class="rev-card reveal">
+        <span class="rev-stamp">REV. 0 — قبل</span>
+        <h3>الوضع الحالي داخل النظام</h3>
+        <ul class="rev-list">
+          <li>بيانات المشتريات موزعة داخل النظام بدون تجميع</li>
+          <li>لا توجد صورة سريعة عن أداء الموردين</li>
+          <li>صعوبة متابعة الكميات المعلقة والمتأخرة</li>
+          <li>استخراج أي تقرير يحتاج وقت وجهد يدوي</li>
+        </ul>
+      </div>
+      <div class="rev-card approved reveal">
+        <span class="rev-stamp">REV. 1 — معتمدة</span>
+        <h3>بعد لوحة التحكم</h3>
+        <ul class="rev-list">
+          <li>كل الأرقام مجمّعة في لوحة واحدة سهلة القراءة</li>
+          <li>مقارنة فورية بين الموردين وأداء كل منهم</li>
+          <li>متابعة لحظية لحالة كل طلب وكل منتج</li>
+          <li>فلاتر تفاعلية تعرض أي زاوية تحتاجها خلال ثوانٍ</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCHEMATIC ================= -->
+<section id="schematic" class="schematic light-on-dark">
+  <div class="grid-bg"></div>
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">// SYSTEM SCHEMATIC</span>
+      <h2>المخطط الفني للربط</h2>
+      <p>البيانات تنتقل مباشرة من النظام إلى اللوحة، بدون أي تصدير أو تدخل يدوي.</p>
+    </div>
+
+    <div class="flow-wrap reveal">
+      <div class="flow-node">
+        <span class="tag">DB · 01</span>
+        <svg class="node-icon" viewBox="0 0 56 56"><ellipse class="icon-stroke" cx="28" cy="14" rx="18" ry="7"/><path class="icon-stroke" d="M10,14 V42 C10,45.9 18,49 28,49 C38,49 46,45.9 46,42 V14"/><path class="icon-stroke" d="M10,28 C10,31.9 18,35 28,35 C38,35 46,31.9 46,28"/></svg>
+        <h4>قاعدة بيانات Odoo</h4>
+        <p>كل أوامر الشراء وبنودها ومورديها مسجّلة هناك أولاً بأول</p>
+      </div>
+
+      <div class="flow-connector">
+        <svg viewBox="0 0 70 20" preserveAspectRatio="none"><line class="icon-stroke" x1="66" y1="10" x2="4" y2="10"/><path class="icon-stroke" d="M14,4 L4,10 L14,16"/></svg>
+      </div>
+
+      <div class="flow-node">
+        <span class="tag">SYNC · 02</span>
+        <svg class="node-icon" viewBox="0 0 56 56"><path class="icon-stroke" d="M14,20 C14,13 20,8 28,8 C35,8 41,12 43,18"/><path class="icon-stroke" d="M43,10 V18 H35"/><path class="icon-stroke" d="M42,36 C42,43 36,48 28,48 C21,48 15,44 13,38"/><path class="icon-stroke" d="M13,46 V38 H21"/></svg>
+        <h4>اتصال تلقائي</h4>
+        <p>Power BI يسحب البيانات مباشرة من النظام عند كل تحديث</p>
+      </div>
+
+      <div class="flow-connector">
+        <svg viewBox="0 0 70 20" preserveAspectRatio="none"><line class="icon-stroke" x1="66" y1="10" x2="4" y2="10"/><path class="icon-stroke" d="M14,4 L4,10 L14,16"/></svg>
+      </div>
+
+      <div class="flow-node">
+        <span class="tag">OUT · 03</span>
+        <svg class="node-icon" viewBox="0 0 56 56"><rect class="icon-stroke" x="8" y="8" width="40" height="40" rx="2"/><line class="icon-stroke" x1="8" y1="24" x2="48" y2="24"/><line class="icon-stroke" x1="24" y1="24" x2="24" y2="48"/></svg>
+        <h4>لوحة التحكم</h4>
+        <p>البيانات تتحول فورًا لأرقام ورسوم بيانية واضحة</p>
+      </div>
+    </div>
+
+    <p class="flow-note reveal">التحديث يتم بجدولة دورية تلقائية — لا حاجة لأي ملف Excel وسيط</p>
+  </div>
+</section>
+
+<!-- ================= SHEETS (3 pages) ================= -->
+<section id="sheets">
+  <div class="grid-bg light"></div>
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">// PROJECT SHEETS</span>
+      <h2>لوحات المشروع الثلاث</h2>
+      <p>كل صفحة في اللوحة مصمَّمة لتجيب على سؤال مختلف.</p>
+    </div>
+
+    <div class="sheets">
+      <div class="sheet-card reveal">
+        <div class="sheet-head">
+          <div><span class="sheet-no">SHEET A-101</span><h3>نظرة عامة على المشتريات والموردين</h3></div>
+        </div>
+        <div class="sheet-body">
+          <div class="item"><h5>أرقام سريعة في الأعلى</h5><p>إجمالي المشتريات، عدد الطلبات، متوسط قيمة الطلب، وعدد الموردين</p></div>
+          <div class="item"><h5>توزيع الإنفاق حسب المورد</h5><p>معرفة أي مورد ياخد أكبر نصيب من الميزانية</p></div>
+          <div class="item"><h5>حالة الطلبات والفوترة</h5><p>نسبة الطلبات المؤكدة والملغاة، ونسبة ما تم فوترته</p></div>
+        </div>
+      </div>
+
+      <div class="sheet-card reveal">
+        <div class="sheet-head">
+          <div><span class="sheet-no">SHEET A-102</span><h3>أداء المنتجات</h3></div>
+        </div>
+        <div class="sheet-body">
+          <div class="item"><h5>أكتر المنتجات طلبًا</h5><p>ترتيب المنتجات حسب الكمية المطلوبة والقيمة المالية</p></div>
+          <div class="item"><h5>متابعة الاستلام</h5><p>مقارنة الكمية المطلوبة بالكمية المستلمة فعليًا</p></div>
+          <div class="item"><h5>مقارنة الأسعار</h5><p>رصد فروق السعر لنفس المنتج بين موردين مختلفين</p></div>
+        </div>
+      </div>
+
+      <div class="sheet-card reveal">
+        <div class="sheet-head">
+          <div><span class="sheet-no">SHEET A-103</span><h3>الاتجاه الزمني</h3></div>
+        </div>
+        <div class="sheet-body">
+          <div class="item"><h5>تتبع النمو أو التراجع</h5><p>معرفة هل المشتريات في ازدياد أم انخفاض</p></div>
+          <div class="item"><h5>اكتشاف الأنماط الموسمية</h5><p>تحديد الفترات اللي بيزيد فيها الطلب</p></div>
+          <div class="item"><h5>دعم القرار المستقبلي</h5><p>بناء توقعات وميزانيات مبنية على بيانات فعلية</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GENERAL NOTES (value) ================= -->
+<section id="notes">
+  <div class="grid-bg light"></div>
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">// GENERAL NOTES</span>
+      <h2>القيمة الفعلية لهذه اللوحة</h2>
+      <p>مش مجرد أرقام على الشاشة، ده أداة قرار يومية.</p>
+    </div>
+    <div class="notes-grid">
+      <div class="note-item reveal">
+        <span class="note-num mono">GN-1</span>
+        <div><h4>توفير الوقت</h4><p>مفيش تصدير يدوي أو تجميع بيانات من شاشات متفرقة</p></div>
+      </div>
+      <div class="note-item reveal">
+        <span class="note-num mono">GN-2</span>
+        <div><h4>قرارات أسرع</h4><p>الإجابة على أي سؤال متاحة خلال ثوانٍ بدل أيام</p></div>
+      </div>
+      <div class="note-item reveal">
+        <span class="note-num mono">GN-3</span>
+        <div><h4>شفافية كاملة</h4><p>كل المستويات تشوف نفس الأرقام الصحيحة في نفس اللحظة</p></div>
+      </div>
+      <div class="note-item reveal">
+        <span class="note-num mono">GN-4</span>
+        <div><h4>تفاوض أقوى مع الموردين</h4><p>بيانات دقيقة عن الأسعار والأداء تدعم موقفك في أي تفاوض</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REVISION SCHEDULE (next steps) ================= -->
+<section id="schedule">
+  <div class="grid-bg light"></div>
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">// REVISION SCHEDULE</span>
+      <h2>الخطوات القادمة</h2>
+      <p>اللوحة الحالية هي نقطة انطلاق قابلة للتوسع.</p>
+    </div>
+    <table class="rev-table reveal">
+      <thead>
+        <tr><th style="width:110px">البند</th><th>الوصف</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="code">REV-02</td><td class="desc">تحديث تلقائي مجدول — ضبط اللوحة على التحديث الدوري بدون أي تدخل يدوي</td></tr>
+        <tr><td class="code">REV-03</td><td class="desc">تنبيهات ذكية — إشعار فوري عند تأخر طلب أو تجاوز حد معين في الإنفاق</td></tr>
+        <tr><td class="code">REV-04</td><td class="desc">نشر اللوحة للفريق — إتاحة الوصول لباقي الإدارات المعنية حسب صلاحياتهم</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= TITLE BLOCK / FOOTER ================= -->
+<section class="titleblock-section">
+  <div class="grid-bg"></div>
+  <div class="container">
+    <div class="tb-closing reveal">
+      <h2>شكرًا لكم</h2>
+      <p>جاهزون للإجابة عن أي استفسار حول اللوحة أو تطويرها</p>
+    </div>
+  </div>
+  <div class="titleblock">
+    <div class="tb-cell"><span class="label">PROJECT</span><span class="value">Odoo × Power BI</span></div>
+    <div class="tb-cell"><span class="label">DOCUMENT</span><span class="value">PBI-ODOO-01</span></div>
+    <div class="tb-cell"><span class="label">SCALE</span><span class="value">N.T.S.</span></div>
+    <div class="tb-cell"><span class="label">SHEET</span><span class="value">01 OF 01</span></div>
+  </div>
+</section>
+
+<script>
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold:0.15 });
+  revealEls.forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>
